@@ -36,6 +36,40 @@ define(['N/log', 'N/record', 'N/query', 'N/search', 'N/file', 'N/runtime'],
             log.debug("docNum", docNum)
             return docNum;
         }
+
+        function ssInternalidByExtId(extID) {
+            var invoiceSearchObj = search.create({
+                type: "transaction",
+                //settings: [{ "name": "consolidationtype", "value": "ACCTTYPE" }, { "name": "includeperiodendtransactions", "value": "F" }],
+                filters:
+                    [
+                        // ["type", "anyof", "CustInvc", "CustCred"],
+                        // "AND",
+                        ["externalid", "anyof", extID],
+                        "AND",
+                        ["mainline", "is", "T"],
+                        "AND",
+                        ["taxline", "is", "F"]
+                    ],
+                columns:
+                    [
+                        search.createColumn({ name: "tranid", label: "Document Number" }),
+                        search.createColumn({ name: "externalid", label: "External ID" })
+                    ]
+            });
+            var searchResultCount = invoiceSearchObj.runPaged().count;
+            var intId = '';
+            log.debug("ssDocNumFromExtId result count", searchResultCount);
+            invoiceSearchObj.run().each(function (result) {
+                intId = result.id;
+                //log.debug("Document Number by ExtID: ", result.getValue({ name: 'tranid' }));
+                log.debug("intId by ExtID: ", intId);
+                // .run().each has a limit of 4,000 results
+                return true;
+            });
+            log.debug("intId", intId)
+            return intId;
+        }
         function searchIntID(recType, keyValue, keyField) {
             var customerSearchObj = search.create({
                 type: recType,
@@ -630,7 +664,8 @@ define(['N/log', 'N/record', 'N/query', 'N/search', 'N/file', 'N/runtime'],
                                             if (lineakey === "externalid") {
                                                 var extIDInv = item[lineakey];
                                                 log.debug("extIDInv", extIDInv)
-                                                var refnum = ssDocNumByExtId(extIDInv); // estraggo il document number dall'externalid dell'Invoice
+                                                //var refnum = ssDocNumByExtId(extIDInv); // estraggo il document number dall'externalid dell'Invoice
+                                                var intId = ssInternalidByExtId(extIDInv); // estraggo l'internalid dall'externalid dell'Invoice
                                             } else if (lineakey === "amount") {
                                                 var amount = item[lineakey];
                                             }
@@ -642,15 +677,38 @@ define(['N/log', 'N/record', 'N/query', 'N/search', 'N/file', 'N/runtime'],
                                         }
                                     } // Fine ciclo elementi linea
                                     log.debug({
-                                        title: 'refnum:' + refnum + '  amount: ' + amount
+                                        title: 'intId:' + intId + '  amount: ' + amount
                                     });
+                                    log.debug("key", key)
 
                                     // cerca la linea con il campo refnum corrispondente alla variabile e poi la seleziona per assegnare i valori di debit e credit
 
+                                    // var lineCount = REC.getLineCount({ sublistId: key });
+                                    // log.debug('Line count', lineCount);
+
+                                    // for (var i = 0; i < lineCount; i++) {
+                                    //     var refnum = REC.getSublistValue({
+                                    //         sublistId: key,
+                                    //         fieldId: 'refnum',
+                                    //         line: i
+                                    //     });
+
+                                    //     var internalId = REC.getSublistValue({
+                                    //         sublistId: key,
+                                    //         fieldId: 'internalid',
+                                    //         line: i
+                                    //     });
+
+                                    //     log.debug('Linea ' + i, {
+                                    //         refnum: refnum,
+                                    //         internalId: internalId
+                                    //     });
+                                    // }
+
                                     var lineApply = REC.findSublistLineWithValue({
                                         sublistId: key,
-                                        fieldId: 'refnum',
-                                        value: refnum
+                                        fieldId: 'internalid',
+                                        value: intId
                                     });
                                     log.debug('lineApply', lineApply);
 
