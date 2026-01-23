@@ -55,6 +55,21 @@ define(['N/search', 'N/log', 'N/record'], (search, log, record) => {
             var electronicNumDoc = curr.values.custrecord_nexil_elect_impbill_docno;
             var electronicVendor = curr.values["internalid.CUSTRECORD_NEXIL_ELECT_IMPBILL_VEDID"].value;
 
+            // Controllo campi obbligatori per i filtri
+            if (!electronicVendor || !electronicNumDoc || !electronicDate) {
+                log.debug({
+                    title: 'MAP - skipped row (missing filter fields)',
+                    details: {
+                        electronicInternalId,
+                        electronicVendor,
+                        electronicNumDoc,
+                        electronicDate
+                    }
+                });
+                return; // SKIP della riga corrente
+            }
+
+
 
             // Carica la seconda saved search
             let s2 = search.load({ id: 'customsearch_ser_bill_match_xml' });
